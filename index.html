@@ -63,12 +63,173 @@ footer {
   text-align: center;
   border-top: 1px solid var(--surface);
 }
+.card {
+  background: var(--surface);
+  border-radius: 1rem;
+  padding: 2rem;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.card-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+#reset-btn {
+  background: transparent;
+  border: 1px solid var(--text-muted);
+  color: var(--text-muted);
+  padding: 0.4rem 1rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 0.875rem;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+#reset-btn:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.inputs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .inputs-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.input-group label {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.slider-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--info);
+}
+
+.slider-row input[type="number"] {
+  width: 5.5rem;
+  background: var(--bg);
+  border: 1px solid var(--text-muted);
+  color: var(--text);
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.375rem;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.slider-row input[type="number"]:focus {
+  outline: 2px solid var(--info);
+  border-color: transparent;
+}
+
+.fixed-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.vehicle-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 0.25rem;
+  min-height: 1.2em;
+}
   </style>
 </head>
 <body>
   <main>
     <section id="hero"></section>
-    <section id="inputs"></section>
+    <section id="inputs">
+      <div class="card">
+        <div class="card-header">
+          <h2>Your Scenario</h2>
+          <button id="reset-btn" type="button">Reset to Defaults</button>
+        </div>
+        <div class="inputs-grid">
+          <div class="input-group">
+            <label for="age">Age of first-time buyer</label>
+            <div class="slider-row">
+              <input type="range" id="age" min="18" max="40" value="25">
+              <input type="number" id="age-num" min="18" max="40" value="25">
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="car-price">New car price</label>
+            <div class="slider-row">
+              <input type="range" id="car-price" min="10000" max="80000" step="1000" value="35000">
+              <input type="number" id="car-price-num" min="10000" max="80000" step="1000" value="35000">
+            </div>
+            <span class="vehicle-label" id="car-price-label"></span>
+          </div>
+          <div class="input-group">
+            <label for="down-payment">Down payment</label>
+            <div class="slider-row">
+              <input type="range" id="down-payment" min="0" max="30000" step="500" value="5000">
+              <input type="number" id="down-payment-num" min="0" max="30000" step="500" value="5000">
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="loan-term">Loan term (months)</label>
+            <div class="slider-row">
+              <input type="range" id="loan-term" min="24" max="84" step="12" value="72">
+              <input type="number" id="loan-term-num" min="24" max="84" step="12" value="72">
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="apr">Loan APR (%)</label>
+            <div class="slider-row">
+              <input type="range" id="apr" min="0" max="15" step="0.1" value="6.5">
+              <input type="number" id="apr-num" min="0" max="15" step="0.1" value="6.5">
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="alt-price">Affordable alternative price</label>
+            <div class="slider-row">
+              <input type="range" id="alt-price" min="5000" max="30000" step="1000" value="15000">
+              <input type="number" id="alt-price-num" min="5000" max="30000" step="1000" value="15000">
+            </div>
+            <span class="vehicle-label" id="alt-price-label"></span>
+          </div>
+          <div class="input-group">
+            <label for="retire-age">Retirement age</label>
+            <div class="slider-row">
+              <input type="range" id="retire-age" min="50" max="75" value="65">
+              <input type="number" id="retire-age-num" min="50" max="75" value="65">
+            </div>
+          </div>
+          <div class="input-group">
+            <label>S&amp;P 500 avg annual return</label>
+            <div class="slider-row">
+              <span class="fixed-value">10%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
     <section id="comparison"></section>
     <section id="depreciation"></section>
     <section id="investment"></section>
@@ -79,6 +240,30 @@ footer {
     <p>This tool is for educational purposes only and does not constitute financial advice. Past market performance does not guarantee future results. The S&amp;P 500 historical average return of ~10% is nominal (not adjusted for inflation). Actual investment returns will vary.</p>
   </footer>
   <script>
+    // === Vehicle Labels ===
+
+    const vehicleTiers = [
+      { max: 12500, truck: 'Used Toyota Tacoma', car: 'Used Honda Fit' },
+      { max: 20000, truck: 'Used Ford F-150', car: 'Used Honda Civic' },
+      { max: 30000, truck: 'Used Ram 1500', car: 'New Toyota Corolla' },
+      { max: 40000, truck: 'New Chevy Silverado', car: 'New Honda Accord' },
+      { max: 50000, truck: 'New Ford F-150 XLT', car: 'New Toyota Camry XSE' },
+      { max: 60000, truck: 'New Ram 1500 Laramie', car: 'New Toyota RAV4 Hybrid' },
+      { max: Infinity, truck: 'New F-250 Super Duty', car: 'New BMW 3 Series' }
+    ];
+
+    function getVehicleLabel(price) {
+      if (price < 10000) return "That's a reliable used sedan";
+      const tier = vehicleTiers.find(t => price <= t.max);
+      return `That's a ${tier.truck} or a ${tier.car}`;
+    }
+
+    function getVehicleNames(price) {
+      if (price < 10000) return { truck: 'Used commuter car', car: 'Used commuter car' };
+      const tier = vehicleTiers.find(t => price <= t.max);
+      return { truck: tier.truck, car: tier.car };
+    }
+
     // === Calculation Engine ===
 
     function calcMonthlyPayment(principal, annualRate, months) {
@@ -179,6 +364,82 @@ footer {
         investmentData
       };
     }
+
+    // === State Management ===
+
+    const DEFAULTS = {
+      age: 25, carPrice: 35000, downPayment: 5000, loanTerm: 72,
+      apr: 6.5, altPrice: 15000, retireAge: 65, annualReturn: 10
+    };
+
+    const state = { ...DEFAULTS };
+
+    const inputs = {
+      age:         { range: 'age',         number: 'age-num' },
+      carPrice:    { range: 'car-price',   number: 'car-price-num' },
+      downPayment: { range: 'down-payment',number: 'down-payment-num' },
+      loanTerm:    { range: 'loan-term',   number: 'loan-term-num' },
+      apr:         { range: 'apr',         number: 'apr-num' },
+      altPrice:    { range: 'alt-price',   number: 'alt-price-num' },
+      retireAge:   { range: 'retire-age',  number: 'retire-age-num' }
+    };
+
+    function syncInputs() {
+      for (const [key, ids] of Object.entries(inputs)) {
+        document.getElementById(ids.range).value = state[key];
+        document.getElementById(ids.number).value = state[key];
+      }
+      document.getElementById('car-price-label').textContent = getVehicleLabel(state.carPrice);
+      document.getElementById('alt-price-label').textContent = getVehicleLabel(state.altPrice);
+    }
+
+    let debounceTimer;
+    function onInputChange() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        updateAll();
+      }, 100);
+    }
+
+    function bindInputs() {
+      for (const [key, ids] of Object.entries(inputs)) {
+        const range = document.getElementById(ids.range);
+        const num = document.getElementById(ids.number);
+        range.addEventListener('input', () => {
+          state[key] = parseFloat(range.value);
+          num.value = range.value;
+          if (key === 'carPrice') document.getElementById('car-price-label').textContent = getVehicleLabel(state.carPrice);
+          if (key === 'altPrice') document.getElementById('alt-price-label').textContent = getVehicleLabel(state.altPrice);
+          onInputChange();
+        });
+        num.addEventListener('input', () => {
+          const val = parseFloat(num.value);
+          if (!isNaN(val)) {
+            state[key] = val;
+            range.value = val;
+            if (key === 'carPrice') document.getElementById('car-price-label').textContent = getVehicleLabel(state.carPrice);
+            if (key === 'altPrice') document.getElementById('alt-price-label').textContent = getVehicleLabel(state.altPrice);
+            onInputChange();
+          }
+        });
+      }
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        Object.assign(state, DEFAULTS);
+        syncInputs();
+        updateAll();
+      });
+    }
+
+    function updateAll() {
+    }
+
+    function init() {
+      syncInputs();
+      bindInputs();
+      updateAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
 </html>
