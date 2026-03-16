@@ -257,6 +257,40 @@ footer {
   line-height: 1.7;
 }
 
+.chart-container-sm {
+  height: 300px;
+}
+
+.section-subtitle {
+  color: var(--text-muted);
+  margin-bottom: 2rem;
+  font-size: 1rem;
+}
+
+.big-picture-callout {
+  text-align: center;
+  margin-top: 1.5rem;
+}
+
+.bp-label {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.bp-number {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--positive);
+  line-height: 1.2;
+}
+
+.bp-detail {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
 .vehicle-label {
   display: block;
   font-size: 0.8rem;
@@ -398,7 +432,18 @@ footer {
         <p>At <span class="inv-start-age2">25</span>, you have <span class="inv-years">40</span> years until retirement. That's <span class="inv-years2">40</span> years of compounding. Starting at 25 instead of 30 could mean hundreds of thousands more by retirement — not because you invested more, but because you started earlier. Time is the one thing you can't get back, and right now you have more of it than you ever will again.</p>
       </div>
     </section>
-    <section id="big-picture"></section>
+    <section id="big-picture">
+      <h2>The Big Picture</h2>
+      <p class="section-subtitle">What if you repeat this choice for your entire working life?</p>
+      <div class="card chart-container chart-container-sm">
+        <canvas id="big-picture-chart"></canvas>
+      </div>
+      <div class="card big-picture-callout" id="bp-callout">
+        <p class="bp-label">The difference over your lifetime</p>
+        <p class="bp-number" id="bp-diff"></p>
+        <p class="bp-detail" id="bp-detail"></p>
+      </div>
+    </section>
     <section id="summary"></section>
   </main>
   <footer>
@@ -882,10 +927,84 @@ footer {
       }
     }
 
+    let bigPictureChart = null;
+
+    function updateBigPicture() {
+      const { carPrice, downPayment, altPrice, apr, loanTerm, age, retireAge, annualReturn } = state;
+
+      const bpSection = document.getElementById('big-picture');
+      if (altPrice > carPrice) {
+        bpSection.style.display = 'none';
+        return;
+      } else {
+        bpSection.style.display = '';
+      }
+
+      const expDown = Math.min(downPayment, carPrice);
+      const altDown = Math.min(downPayment, altPrice);
+      const lifetime = calcLifetime(carPrice, expDown, altPrice, altDown, apr, loanTerm, age, retireAge, annualReturn);
+
+      const ctx = document.getElementById('big-picture-chart').getContext('2d');
+
+      const data = {
+        labels: ['Total Spent on Cars', 'Depreciation Loss', 'Portfolio at Retirement'],
+        datasets: [
+          {
+            label: 'Expensive Car Path',
+            data: [lifetime.expLifetimeSpent, lifetime.totalDepreciationLoss, 0],
+            backgroundColor: 'rgba(239,68,68,0.7)',
+            borderRadius: 6
+          },
+          {
+            label: 'Smart Path',
+            data: [lifetime.altLifetimeSpent, 0, lifetime.portfolioValue],
+            backgroundColor: 'rgba(16,185,129,0.7)',
+            borderRadius: 6
+          }
+        ]
+      };
+
+      document.getElementById('bp-diff').textContent = fmt.format(lifetime.portfolioValue + (lifetime.expLifetimeSpent - lifetime.altLifetimeSpent));
+      document.getElementById('bp-detail').textContent = `${lifetime.numCars} cars over ${retireAge - age} years · Portfolio: ${fmt.format(lifetime.portfolioValue)} · You contributed: ${fmt.format(lifetime.totalContributed)}`;
+
+      if (bigPictureChart) {
+        bigPictureChart.data = data;
+        bigPictureChart.update('active');
+      } else {
+        bigPictureChart = new Chart(ctx, {
+          type: 'bar',
+          data,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#94a3b8', font: { family: 'Inter' } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ctx.raw === 0 ? null : `${ctx.dataset.label}: ${fmt.format(ctx.raw)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: '#94a3b8' },
+                grid: { display: false }
+              },
+              y: {
+                ticks: { color: '#94a3b8', callback: v => fmt.format(v) },
+                grid: { color: 'rgba(148,163,184,0.1)' }
+              }
+            }
+          }
+        });
+      }
+    }
+
     function updateAll() {
       updateComparison();
       updateDepreciationChart();
       updateInvestmentChart();
+      updateBigPicture();
     }
 
     function init() {
