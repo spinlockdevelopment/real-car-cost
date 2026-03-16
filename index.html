@@ -398,6 +398,42 @@ footer {
   opacity: 0.5;
 }
 
+.tooltip-term {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+  position: relative;
+  color: var(--text);
+}
+
+.tooltip-popup {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #334155;
+  color: var(--text);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  font-style: normal;
+  white-space: normal;
+  width: max-content;
+  max-width: 260px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 100;
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.tooltip-term:hover .tooltip-popup,
+.tooltip-term.active .tooltip-popup {
+  opacity: 1;
+}
+
 .vehicle-label {
   display: block;
   font-size: 0.8rem;
@@ -480,7 +516,7 @@ footer {
             </div>
           </div>
           <div class="input-group">
-            <label>S&amp;P 500 avg annual return</label>
+            <label><span class="tooltip-term" data-term="S&P 500">S&amp;P 500</span> avg annual return</label>
             <div class="slider-row">
               <span class="fixed-value">10%</span>
             </div>
@@ -527,12 +563,12 @@ footer {
         <canvas id="depreciation-chart"></canvas>
       </div>
       <div class="education-block">
-        <h3>What is Depreciation?</h3>
+        <h3>What is <span class="tooltip-term" data-term="Depreciation">Depreciation</span>?</h3>
         <p>Your car loses value the second you drive it off the lot. A new car drops about 20% in the first year alone and around 60% by year five. That <span class="dep-car-price">$35,000</span> truck? It could be worth <span class="dep-car-midyr-val">$14,000</span> in <span class="dep-mid-years">5</span> years — but you still owe the bank <span class="dep-loan-midyr">$18,000</span>. That gap is real money you've lost.</p>
       </div>
       <div class="education-block">
         <h3>The Hidden Cost of a Car Loan</h3>
-        <p>You're not just paying for the truck — you're paying the bank for the privilege of borrowing their money. On a <span class="dep-financed">$30,000</span> loan at <span class="dep-apr">6.5%</span> for <span class="dep-years">6</span> years, you'll pay over <span class="dep-interest">$X,000</span> in interest alone. That money doesn't buy you anything. It just disappears.</p>
+        <p>You're not just paying for the truck — you're paying the bank for the privilege of borrowing their money. On a <span class="dep-financed">$30,000</span> loan at <span class="tooltip-term" data-term="APR"><span class="dep-apr">6.5%</span> APR</span> for <span class="dep-years">6</span> years, you'll pay over <span class="dep-interest">$X,000</span> in <span class="tooltip-term" data-term="Interest">interest</span> alone. That money doesn't buy you anything. It just disappears.</p>
       </div>
     </section>
     <section id="investment">
@@ -542,7 +578,7 @@ footer {
       </div>
       <div class="education-block">
         <h3>What is Compound Interest?</h3>
-        <p>When your money earns a return, that return earns a return too. And then that earns a return. It snowballs. Put away <span class="inv-monthly">$300</span>/month starting at <span class="inv-start-age">25</span>, and by <span class="inv-retire-age">65</span> you could have over <span class="inv-portfolio">$600,000</span> — but you only put in about <span class="inv-contributed">$144,000</span> of your own money. The rest? That's compound interest doing the heavy lifting.</p>
+        <p>When your money earns a return, that return earns a return too. And then that earns a return. It snowballs. Put away <span class="inv-monthly">$300</span>/month starting at <span class="inv-start-age">25</span>, and by <span class="inv-retire-age">65</span> you could have over <span class="inv-portfolio">$600,000</span> — but you only put in about <span class="inv-contributed">$144,000</span> of your own money. The rest? That's <span class="tooltip-term" data-term="Compound Interest">compound interest</span> doing the heavy lifting.</p>
       </div>
       <div class="education-block">
         <h3>Why Time is Your Superpower</h3>
@@ -591,7 +627,7 @@ footer {
     </section>
   </main>
   <footer>
-    <p>This tool is for educational purposes only and does not constitute financial advice. Past market performance does not guarantee future results. The S&amp;P 500 historical average return of ~10% is nominal (not adjusted for inflation). Actual investment returns will vary.</p>
+    <p>This tool is for educational purposes only and does not constitute financial advice. Past market performance does not guarantee future results. The <span class="tooltip-term" data-term="S&P 500">S&amp;P 500</span> historical average return of ~10% is <span class="tooltip-term" data-term="Nominal Return">nominal</span> (not adjusted for <span class="tooltip-term" data-term="Inflation">inflation</span>). Actual investment returns will vary. Consider investing in an <span class="tooltip-term" data-term="Index Fund">index fund</span> that tracks the market.</p>
   </footer>
   <script>
     // === Vehicle Labels ===
@@ -1208,10 +1244,51 @@ footer {
       updateSummary();
     }
 
+    // === Tooltips ===
+
+    const tooltipDefinitions = {
+      'APR': 'The annual percentage rate — the yearly cost of borrowing money, including fees.',
+      'Principal': 'The original amount you borrowed, before interest.',
+      'Interest': 'The fee the bank charges you for borrowing their money.',
+      'Depreciation': 'How much value your car loses over time.',
+      'Compound Interest': 'When your investment earnings generate their own earnings. Money making money.',
+      'S&P 500': 'An index tracking 500 of the largest US companies. A common benchmark for stock market performance.',
+      'Index Fund': 'A type of investment that automatically tracks a market index like the S&P 500. Low fees, broad diversification.',
+      'Nominal Return': 'The return before accounting for inflation. The actual percentage your investment grew.',
+      'Inflation': 'The gradual increase in prices over time. $100 today buys less than $100 did 10 years ago.'
+    };
+
+    function initTooltips() {
+      document.querySelectorAll('.tooltip-term').forEach(el => {
+        const term = el.dataset.term;
+        if (tooltipDefinitions[term]) {
+          const popup = document.createElement('span');
+          popup.className = 'tooltip-popup';
+          popup.textContent = tooltipDefinitions[term];
+          el.appendChild(popup);
+
+          el.addEventListener('click', (e) => {
+            e.preventDefault();
+            document.querySelectorAll('.tooltip-term.active').forEach(other => {
+              if (other !== el) other.classList.remove('active');
+            });
+            el.classList.toggle('active');
+          });
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.tooltip-term')) {
+          document.querySelectorAll('.tooltip-term.active').forEach(el => el.classList.remove('active'));
+        }
+      });
+    }
+
     function init() {
       syncInputs();
       bindInputs();
       updateAll();
+      initTooltips();
     }
 
     document.addEventListener('DOMContentLoaded', init);
