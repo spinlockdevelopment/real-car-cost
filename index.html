@@ -227,6 +227,36 @@ footer {
   margin-top: 1rem;
 }
 
+.chart-container {
+  position: relative;
+  height: 350px;
+}
+
+.chart-container canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.education-block {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: var(--surface);
+  border-radius: 0.75rem;
+  border-left: 4px solid var(--info);
+}
+
+.education-block h3 {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+  color: var(--info);
+}
+
+.education-block p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
 .vehicle-label {
   display: block;
   font-size: 0.8rem;
@@ -340,7 +370,20 @@ footer {
       </div>
       <p class="alt-warning" id="alt-warning" hidden>Your alternative costs more than the expensive car — try adjusting the prices.</p>
     </section>
-    <section id="depreciation"></section>
+    <section id="depreciation">
+      <h2>Where Your Money Goes</h2>
+      <div class="card chart-container">
+        <canvas id="depreciation-chart"></canvas>
+      </div>
+      <div class="education-block">
+        <h3>What is Depreciation?</h3>
+        <p>Your car loses value the second you drive it off the lot. A new car drops about 20% in the first year alone and around 60% by year five. That <span class="dep-car-price">$35,000</span> truck? It could be worth <span class="dep-car-midyr-val">$14,000</span> in <span class="dep-mid-years">5</span> years — but you still owe the bank <span class="dep-loan-midyr">$18,000</span>. That gap is real money you've lost.</p>
+      </div>
+      <div class="education-block">
+        <h3>The Hidden Cost of a Car Loan</h3>
+        <p>You're not just paying for the truck — you're paying the bank for the privilege of borrowing their money. On a <span class="dep-financed">$30,000</span> loan at <span class="dep-apr">6.5%</span> for <span class="dep-years">6</span> years, you'll pay over <span class="dep-interest">$X,000</span> in interest alone. That money doesn't buy you anything. It just disappears.</p>
+      </div>
+    </section>
     <section id="investment"></section>
     <section id="big-picture"></section>
     <section id="summary"></section>
@@ -597,8 +640,130 @@ footer {
       }
     }
 
+    let depreciationChart = null;
+
+    function updateDepreciationChart() {
+      const { carPrice, downPayment, altPrice, apr, loanTerm } = state;
+      const years = 10;
+      const labels = Array.from({ length: years + 1 }, (_, i) => `Year ${i}`);
+
+      const expDown = Math.min(downPayment, carPrice);
+      const expPrincipal = Math.max(0, carPrice - expDown);
+      const altDown = Math.min(downPayment, altPrice);
+      const altPrincipal = Math.max(0, altPrice - altDown);
+
+      const expDepreciation = calcDepreciation(carPrice, years);
+      const altDepreciation = calcDepreciation(altPrice, years);
+      const expLoanBal = calcLoanBalance(expPrincipal, apr, loanTerm, years);
+      const altLoanBal = calcLoanBalance(altPrincipal, apr, loanTerm, years);
+
+      const midYear = Math.min(Math.ceil(loanTerm / 12 / 2), 5);
+      const depValuesMid = calcDepreciation(carPrice, midYear);
+      const loanBalMid = calcLoanBalance(expPrincipal, apr, loanTerm, midYear);
+      const expMonthly = calcMonthlyPayment(expPrincipal, apr, loanTerm);
+      const expInterest = (expMonthly * loanTerm) - expPrincipal;
+
+      document.querySelector('.dep-car-price').textContent = fmt.format(carPrice);
+      document.querySelector('.dep-car-midyr-val').textContent = fmt.format(depValuesMid[midYear]);
+      document.querySelector('.dep-mid-years').textContent = midYear;
+      document.querySelector('.dep-loan-midyr').textContent = fmt.format(loanBalMid[midYear]);
+      document.querySelector('.dep-financed').textContent = fmt.format(expPrincipal);
+      document.querySelector('.dep-apr').textContent = apr + '%';
+      document.querySelector('.dep-years').textContent = Math.round(loanTerm / 12);
+      document.querySelector('.dep-interest').textContent = fmt.format(expInterest);
+
+      const ctx = document.getElementById('depreciation-chart').getContext('2d');
+
+      const datasets = [
+        {
+          label: 'Expensive Car Value',
+          data: expDepreciation,
+          borderColor: '#ef4444',
+          backgroundColor: 'transparent',
+          borderWidth: 2.5,
+          tension: 0.3,
+          pointRadius: 3
+        },
+        {
+          label: 'Expensive Car Loan Balance',
+          data: expLoanBal,
+          borderColor: '#f97316',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [6, 3],
+          tension: 0.1,
+          pointRadius: 2
+        },
+        {
+          label: 'Alternative Car Value',
+          data: altDepreciation,
+          borderColor: '#10b981',
+          backgroundColor: 'transparent',
+          borderWidth: 2.5,
+          tension: 0.3,
+          pointRadius: 3
+        },
+        {
+          label: 'Alternative Loan Balance',
+          data: altLoanBal,
+          borderColor: '#14b8a6',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [6, 3],
+          tension: 0.1,
+          pointRadius: 2
+        }
+      ];
+
+      const underwaterFill = expDepreciation.map((val, i) => {
+        return expLoanBal[i] > val ? expLoanBal[i] : val;
+      });
+
+      datasets.splice(1, 0, {
+        label: 'Underwater Zone',
+        data: underwaterFill,
+        borderColor: 'transparent',
+        backgroundColor: 'rgba(239,68,68,0.15)',
+        fill: { target: 0, above: 'rgba(239,68,68,0.15)', below: 'transparent' },
+        pointRadius: 0,
+        borderWidth: 0
+      });
+
+      if (depreciationChart) {
+        depreciationChart.data.labels = labels;
+        depreciationChart.data.datasets = datasets;
+        depreciationChart.update('active');
+      } else {
+        depreciationChart = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { labels: { color: '#94a3b8', font: { family: 'Inter' } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ctx.dataset.label === 'Underwater Zone' ? null : `${ctx.dataset.label}: ${fmt.format(ctx.parsed.y)}`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+              y: {
+                ticks: { color: '#94a3b8', callback: v => fmt.format(v) },
+                grid: { color: 'rgba(148,163,184,0.1)' }
+              }
+            }
+          }
+        });
+      }
+    }
+
     function updateAll() {
       updateComparison();
+      updateDepreciationChart();
     }
 
     function init() {
