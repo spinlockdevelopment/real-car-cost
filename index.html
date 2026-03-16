@@ -384,7 +384,20 @@ footer {
         <p>You're not just paying for the truck — you're paying the bank for the privilege of borrowing their money. On a <span class="dep-financed">$30,000</span> loan at <span class="dep-apr">6.5%</span> for <span class="dep-years">6</span> years, you'll pay over <span class="dep-interest">$X,000</span> in interest alone. That money doesn't buy you anything. It just disappears.</p>
       </div>
     </section>
-    <section id="investment"></section>
+    <section id="investment">
+      <h2>What Your Money Could Do Instead</h2>
+      <div class="card chart-container">
+        <canvas id="investment-chart"></canvas>
+      </div>
+      <div class="education-block">
+        <h3>What is Compound Interest?</h3>
+        <p>When your money earns a return, that return earns a return too. And then that earns a return. It snowballs. Put away <span class="inv-monthly">$300</span>/month starting at <span class="inv-start-age">25</span>, and by <span class="inv-retire-age">65</span> you could have over <span class="inv-portfolio">$600,000</span> — but you only put in about <span class="inv-contributed">$144,000</span> of your own money. The rest? That's compound interest doing the heavy lifting.</p>
+      </div>
+      <div class="education-block">
+        <h3>Why Time is Your Superpower</h3>
+        <p>At <span class="inv-start-age2">25</span>, you have <span class="inv-years">40</span> years until retirement. That's <span class="inv-years2">40</span> years of compounding. Starting at 25 instead of 30 could mean hundreds of thousands more by retirement — not because you invested more, but because you started earlier. Time is the one thing you can't get back, and right now you have more of it than you ever will again.</p>
+      </div>
+    </section>
     <section id="big-picture"></section>
     <section id="summary"></section>
   </main>
@@ -761,9 +774,118 @@ footer {
       }
     }
 
+    let investmentChart = null;
+
+    function updateInvestmentChart() {
+      const { carPrice, downPayment, altPrice, apr, loanTerm, age, retireAge, annualReturn } = state;
+
+      const investSection = document.getElementById('investment');
+      if (altPrice > carPrice) {
+        investSection.style.display = 'none';
+        return;
+      } else {
+        investSection.style.display = '';
+      }
+
+      const expDown = Math.min(downPayment, carPrice);
+      const altDown = Math.min(downPayment, altPrice);
+      const expMonthly = calcMonthlyPayment(Math.max(0, carPrice - expDown), apr, loanTerm);
+      const altMonthly = calcMonthlyPayment(Math.max(0, altPrice - altDown), apr, loanTerm);
+      const monthlyDiff = Math.max(0, expMonthly - altMonthly);
+
+      const totalYears = retireAge - age;
+      const totalMonths = totalYears * 12;
+      const investData = calcInvestmentGrowth(monthlyDiff, annualReturn, totalMonths);
+
+      const labels = Array.from({ length: investData.balances.length }, (_, i) => age + i);
+
+      const finalBalance = investData.balances[investData.balances.length - 1];
+      const finalContributed = investData.contributions[investData.contributions.length - 1];
+
+      document.querySelector('.inv-monthly').textContent = fmtCents.format(monthlyDiff);
+      document.querySelectorAll('.inv-start-age, .inv-start-age2').forEach(el => el.textContent = age);
+      document.querySelectorAll('.inv-retire-age').forEach(el => el.textContent = retireAge);
+      document.querySelector('.inv-portfolio').textContent = fmt.format(finalBalance);
+      document.querySelector('.inv-contributed').textContent = fmt.format(finalContributed);
+      document.querySelectorAll('.inv-years, .inv-years2').forEach(el => el.textContent = totalYears);
+
+      const ctx = document.getElementById('investment-chart').getContext('2d');
+
+      const milestoneAges = [35, 45, retireAge];
+      const pointRadii = investData.balances.map((_, i) => {
+        const currentAge = age + i;
+        return milestoneAges.includes(currentAge) && currentAge > age && currentAge <= retireAge ? 6 : 0;
+      });
+      const pointColors = investData.balances.map((_, i) => {
+        const currentAge = age + i;
+        return milestoneAges.includes(currentAge) ? '#10b981' : 'transparent';
+      });
+
+      const datasets = [
+        {
+          label: 'Total Contributions',
+          data: investData.contributions,
+          borderColor: '#3b82f6',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          tension: 0,
+          pointRadius: 0
+        },
+        {
+          label: 'Portfolio Value',
+          data: investData.balances,
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16,185,129,0.1)',
+          fill: { target: 0, above: 'rgba(16,185,129,0.15)' },
+          borderWidth: 2.5,
+          tension: 0.3,
+          pointRadius: pointRadii,
+          pointBackgroundColor: pointColors,
+          pointBorderColor: pointColors
+        }
+      ];
+
+      if (investmentChart) {
+        investmentChart.data.labels = labels;
+        investmentChart.data.datasets = datasets;
+        investmentChart.update('active');
+      } else {
+        investmentChart = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { labels: { color: '#94a3b8', font: { family: 'Inter' } } },
+              tooltip: {
+                callbacks: {
+                  title: items => `Age ${items[0].label}`,
+                  label: ctx => `${ctx.dataset.label}: ${fmt.format(ctx.parsed.y)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: 'Age', color: '#94a3b8' },
+                ticks: { color: '#94a3b8' },
+                grid: { color: 'rgba(148,163,184,0.1)' }
+              },
+              y: {
+                ticks: { color: '#94a3b8', callback: v => fmt.format(v) },
+                grid: { color: 'rgba(148,163,184,0.1)' }
+              }
+            }
+          }
+        });
+      }
+    }
+
     function updateAll() {
       updateComparison();
       updateDepreciationChart();
+      updateInvestmentChart();
     }
 
     function init() {
