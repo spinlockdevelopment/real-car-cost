@@ -150,6 +150,83 @@ footer {
   font-weight: 600;
 }
 
+.comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .comparison-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.comparison-card h3 {
+  font-size: 1.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.vehicle-name {
+  font-size: 0.9rem;
+  font-style: italic;
+  margin-bottom: 1rem;
+}
+
+.card-negative {
+  border-top: 3px solid var(--negative);
+}
+
+.card-negative .vehicle-name { color: var(--negative-alt); }
+
+.card-positive {
+  border-top: 3px solid var(--positive);
+}
+
+.card-positive .vehicle-name { color: var(--positive-alt); }
+
+.stat-list div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(148,163,184,0.15);
+}
+
+.stat-list dt {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.stat-list dd {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.difference-callout {
+  text-align: center;
+  background: linear-gradient(135deg, var(--surface), #1a2e45);
+  border: 1px solid var(--positive);
+}
+
+.difference-callout p {
+  font-size: 1.15rem;
+  margin: 0.5rem 0;
+}
+
+.difference-callout p:first-child {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--positive);
+}
+
+.alt-warning {
+  text-align: center;
+  color: var(--negative-alt);
+  font-weight: 600;
+  margin-top: 1rem;
+}
+
 .vehicle-label {
   display: block;
   font-size: 0.8rem;
@@ -230,7 +307,39 @@ footer {
         </div>
       </div>
     </section>
-    <section id="comparison"></section>
+    <section id="comparison">
+      <div class="comparison-grid">
+        <div class="card comparison-card card-negative">
+          <h3>Your New Car</h3>
+          <p class="vehicle-name" id="comp-exp-name"></p>
+          <dl class="stat-list">
+            <div><dt>Purchase price</dt><dd id="comp-exp-price"></dd></div>
+            <div><dt>Down payment</dt><dd id="comp-exp-down"></dd></div>
+            <div><dt>Amount financed</dt><dd id="comp-exp-financed"></dd></div>
+            <div><dt>Monthly payment</dt><dd id="comp-exp-monthly"></dd></div>
+            <div><dt>Total paid over loan</dt><dd id="comp-exp-total"></dd></div>
+            <div><dt>Total interest paid</dt><dd id="comp-exp-interest"></dd></div>
+          </dl>
+        </div>
+        <div class="card comparison-card card-positive">
+          <h3>The Smart Alternative</h3>
+          <p class="vehicle-name" id="comp-alt-name"></p>
+          <dl class="stat-list">
+            <div><dt>Purchase price</dt><dd id="comp-alt-price"></dd></div>
+            <div><dt>Down payment</dt><dd id="comp-alt-down"></dd></div>
+            <div><dt>Amount financed</dt><dd id="comp-alt-financed"></dd></div>
+            <div><dt>Monthly payment</dt><dd id="comp-alt-monthly"></dd></div>
+            <div><dt>Total paid over loan</dt><dd id="comp-alt-total"></dd></div>
+            <div><dt>Total interest paid</dt><dd id="comp-alt-interest"></dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="card difference-callout" id="difference-callout">
+        <p id="diff-monthly"></p>
+        <p id="diff-total"></p>
+      </div>
+      <p class="alt-warning" id="alt-warning" hidden>Your alternative costs more than the expensive car — try adjusting the prices.</p>
+    </section>
     <section id="depreciation"></section>
     <section id="investment"></section>
     <section id="big-picture"></section>
@@ -365,6 +474,11 @@ footer {
       };
     }
 
+    // === Formatters ===
+
+    const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+    const fmtCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+
     // === State Management ===
 
     const DEFAULTS = {
@@ -430,7 +544,61 @@ footer {
       });
     }
 
+    // === Section Updates ===
+
+    function updateComparison() {
+      const { carPrice, downPayment, loanTerm, apr, altPrice } = state;
+
+      const expDown = Math.min(downPayment, carPrice);
+      const expPrincipal = Math.max(0, carPrice - expDown);
+      const expMonthly = calcMonthlyPayment(expPrincipal, apr, loanTerm);
+      const expTotal = expDown + expMonthly * loanTerm;
+      const expInterest = expTotal - carPrice;
+
+      const altDown = Math.min(downPayment, altPrice);
+      const altPrincipal = Math.max(0, altPrice - altDown);
+      const altMonthly = calcMonthlyPayment(altPrincipal, apr, loanTerm);
+      const altTotal = altDown + altMonthly * loanTerm;
+      const altInterest = altTotal - altPrice;
+
+      const expNames = getVehicleNames(carPrice);
+      const altNames = getVehicleNames(altPrice);
+
+      document.getElementById('comp-exp-name').textContent = expNames.truck;
+      document.getElementById('comp-exp-price').textContent = fmt.format(carPrice);
+      document.getElementById('comp-exp-down').textContent = fmt.format(expDown);
+      document.getElementById('comp-exp-financed').textContent = fmt.format(expPrincipal);
+      document.getElementById('comp-exp-monthly').textContent = fmtCents.format(expMonthly);
+      document.getElementById('comp-exp-total').textContent = fmt.format(expTotal);
+      document.getElementById('comp-exp-interest').textContent = fmt.format(expInterest);
+
+      document.getElementById('comp-alt-name').textContent = altNames.car;
+      document.getElementById('comp-alt-price').textContent = fmt.format(altPrice);
+      document.getElementById('comp-alt-down').textContent = fmt.format(altDown);
+      document.getElementById('comp-alt-financed').textContent = fmt.format(altPrincipal);
+      document.getElementById('comp-alt-monthly').textContent = fmtCents.format(altMonthly);
+      document.getElementById('comp-alt-total').textContent = fmt.format(altTotal);
+      document.getElementById('comp-alt-interest').textContent = fmt.format(altInterest);
+
+      const monthlyDiff = expMonthly - altMonthly;
+      const totalDiff = expTotal - altTotal;
+
+      const warning = document.getElementById('alt-warning');
+      const callout = document.getElementById('difference-callout');
+
+      if (altPrice > carPrice) {
+        warning.hidden = false;
+        callout.hidden = true;
+      } else {
+        warning.hidden = true;
+        callout.hidden = false;
+        document.getElementById('diff-monthly').textContent = `That's ${fmtCents.format(monthlyDiff)}/month you could be investing`;
+        document.getElementById('diff-total').textContent = `Over the loan term, that's ${fmt.format(totalDiff)} in savings`;
+      }
+    }
+
     function updateAll() {
+      updateComparison();
     }
 
     function init() {
