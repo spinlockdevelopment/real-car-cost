@@ -453,6 +453,29 @@ footer {
   margin-top: 0.25rem;
   min-height: 1.2em;
 }
+@media (max-width: 767px) {
+  body { font-size: 16px; }
+  .card { padding: 1.25rem; }
+  .hero-content h1 { font-size: 1.75rem; }
+  .summary-big-number { font-size: 2.25rem; }
+  .bp-number { font-size: 2.25rem; }
+  .chart-container { height: 280px; }
+  .chart-container-sm { height: 240px; }
+  section { padding: 3rem 0; }
+  .slider-row { flex-wrap: wrap; }
+  .slider-row input[type="range"] { width: 100%; flex: none; }
+  .summary-details > div { flex-wrap: wrap; gap: 0.25rem; }
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
   </style>
 </head>
 <body>
