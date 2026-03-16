@@ -63,6 +63,50 @@ footer {
   text-align: center;
   border-top: 1px solid var(--surface);
 }
+#hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 0;
+}
+
+.hero-content h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  margin-bottom: 2rem;
+}
+
+.hero-counter {
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  font-weight: 700;
+  color: var(--positive);
+  margin-bottom: 3rem;
+}
+
+.scroll-cta {
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(8px); }
+}
+
 .card {
   background: var(--surface);
   border-radius: 1rem;
@@ -303,7 +347,17 @@ footer {
 </head>
 <body>
   <main>
-    <section id="hero"></section>
+    <section id="hero">
+      <div class="hero-content">
+        <h1>Your truck is costing you<br>a million dollars.</h1>
+        <p class="hero-subtitle">See what happens when you do the math.</p>
+        <p class="hero-counter" id="hero-counter">$0</p>
+        <div class="scroll-cta">
+          <span>See for yourself</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+    </section>
     <section id="inputs">
       <div class="card">
         <div class="card-header">
@@ -1000,7 +1054,37 @@ footer {
       }
     }
 
+    function animateCounter(element, target, duration) {
+      const start = parseFloat(element.dataset.current || '0');
+      element.dataset.current = target;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = start + (target - start) * eased;
+        element.textContent = fmt.format(Math.round(current));
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    let heroInitialAnimDone = false;
+
+    function updateHero() {
+      const { carPrice, downPayment, altPrice, apr, loanTerm, age, retireAge, annualReturn } = state;
+      const expDown = Math.min(downPayment, carPrice);
+      const altDown = Math.min(downPayment, altPrice);
+      const lifetime = calcLifetime(carPrice, expDown, altPrice, altDown, apr, loanTerm, age, retireAge, annualReturn);
+      const duration = heroInitialAnimDone ? 300 : 1500;
+      heroInitialAnimDone = true;
+      animateCounter(document.getElementById('hero-counter'), lifetime.portfolioValue, duration);
+    }
+
     function updateAll() {
+      updateHero();
       updateComparison();
       updateDepreciationChart();
       updateInvestmentChart();
