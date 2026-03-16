@@ -434,6 +434,17 @@ footer {
   opacity: 1;
 }
 
+.fade-in {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .vehicle-label {
   display: block;
   font-size: 0.8rem;
@@ -1289,6 +1300,22 @@ footer {
       bindInputs();
       updateAll();
       initTooltips();
+      initScrollAnimations();
+    }
+
+    function initScrollAnimations() {
+      const sections = document.querySelectorAll('#inputs, #comparison, #depreciation, #investment, #big-picture, #summary');
+      sections.forEach(s => s.classList.add('fade-in'));
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, { threshold: 0.1 });
+
+      sections.forEach(s => observer.observe(s));
     }
 
     document.addEventListener('DOMContentLoaded', init);
