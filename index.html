@@ -335,6 +335,69 @@ footer {
   margin-top: 0.5rem;
 }
 
+.summary-card {
+  text-align: center;
+  max-width: 500px;
+  margin: 0 auto;
+  border: 1px solid rgba(16,185,129,0.3);
+  box-shadow: 0 0 40px rgba(16,185,129,0.08);
+  animation: glow 3s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from { box-shadow: 0 0 30px rgba(16,185,129,0.06); }
+  to { box-shadow: 0 0 50px rgba(16,185,129,0.12); }
+}
+
+.summary-line {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  margin-bottom: 0.25rem;
+}
+
+.summary-big-label {
+  margin-top: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.summary-big-number {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--positive);
+  margin-bottom: 1.5rem;
+}
+
+.summary-details {
+  text-align: left;
+}
+
+.summary-details > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(148,163,184,0.15);
+  font-size: 0.85rem;
+}
+
+.summary-detail-label {
+  color: var(--text-muted);
+}
+
+.summary-detail-value {
+  font-weight: 600;
+}
+
+.summary-positive { color: var(--positive); }
+.summary-negative { color: var(--negative); }
+
+.summary-watermark {
+  margin-top: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  opacity: 0.5;
+}
+
 .vehicle-label {
   display: block;
   font-size: 0.8rem;
@@ -498,7 +561,34 @@ footer {
         <p class="bp-detail" id="bp-detail"></p>
       </div>
     </section>
-    <section id="summary"></section>
+    <section id="summary">
+      <h2>Your Result</h2>
+      <div class="card summary-card" id="summary-card">
+        <p class="summary-line" id="sum-choice"></p>
+        <p class="summary-line" id="sum-invest"></p>
+        <p class="summary-big-label">By age <span id="sum-retire-age">65</span>, you'd have:</p>
+        <p class="summary-big-number" id="sum-portfolio"></p>
+        <div class="summary-details">
+          <div>
+            <span class="summary-detail-label">You contributed</span>
+            <span class="summary-detail-value" id="sum-contributed"></span>
+          </div>
+          <div>
+            <span class="summary-detail-label">Compound interest earned</span>
+            <span class="summary-detail-value summary-positive" id="sum-interest-earned"></span>
+          </div>
+          <div>
+            <span class="summary-detail-label">Total spent on expensive cars (lifetime)</span>
+            <span class="summary-detail-value summary-negative" id="sum-exp-lifetime"></span>
+          </div>
+          <div>
+            <span class="summary-detail-label">Total spent on smart cars (lifetime)</span>
+            <span class="summary-detail-value" id="sum-alt-lifetime"></span>
+          </div>
+        </div>
+        <p class="summary-watermark">realcarcost.com</p>
+      </div>
+    </section>
   </main>
   <footer>
     <p>This tool is for educational purposes only and does not constitute financial advice. Past market performance does not guarantee future results. The S&amp;P 500 historical average return of ~10% is nominal (not adjusted for inflation). Actual investment returns will vary.</p>
@@ -1083,12 +1173,39 @@ footer {
       animateCounter(document.getElementById('hero-counter'), lifetime.portfolioValue, duration);
     }
 
+    function updateSummary() {
+      const { carPrice, downPayment, altPrice, apr, loanTerm, age, retireAge, annualReturn } = state;
+
+      if (altPrice > carPrice) {
+        document.getElementById('summary').style.display = 'none';
+        return;
+      } else {
+        document.getElementById('summary').style.display = '';
+      }
+
+      const expDown = Math.min(downPayment, carPrice);
+      const altDown = Math.min(downPayment, altPrice);
+      const expNames = getVehicleNames(carPrice);
+      const altNames = getVehicleNames(altPrice);
+      const lifetime = calcLifetime(carPrice, expDown, altPrice, altDown, apr, loanTerm, age, retireAge, annualReturn);
+
+      document.getElementById('sum-choice').textContent = `If you drive a ${altNames.car} instead of a ${expNames.truck}...`;
+      document.getElementById('sum-invest').textContent = `And invest the ${fmtCents.format(lifetime.monthlyDiff)}/month difference...`;
+      document.getElementById('sum-retire-age').textContent = retireAge;
+      document.getElementById('sum-portfolio').textContent = fmt.format(lifetime.portfolioValue);
+      document.getElementById('sum-contributed').textContent = fmt.format(lifetime.totalContributed);
+      document.getElementById('sum-interest-earned').textContent = fmt.format(lifetime.portfolioValue - lifetime.totalContributed);
+      document.getElementById('sum-exp-lifetime').textContent = fmt.format(lifetime.expLifetimeSpent);
+      document.getElementById('sum-alt-lifetime').textContent = fmt.format(lifetime.altLifetimeSpent);
+    }
+
     function updateAll() {
       updateHero();
       updateComparison();
       updateDepreciationChart();
       updateInvestmentChart();
       updateBigPicture();
+      updateSummary();
     }
 
     function init() {
