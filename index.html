@@ -79,7 +79,106 @@ footer {
     <p>This tool is for educational purposes only and does not constitute financial advice. Past market performance does not guarantee future results. The S&amp;P 500 historical average return of ~10% is nominal (not adjusted for inflation). Actual investment returns will vary.</p>
   </footer>
   <script>
-    // JS goes here
+    // === Calculation Engine ===
+
+    function calcMonthlyPayment(principal, annualRate, months) {
+      if (principal <= 0) return 0;
+      if (annualRate === 0) return principal / months;
+      const r = annualRate / 100 / 12;
+      return principal * (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+    }
+
+    function calcDepreciation(price, years) {
+      const values = [price];
+      for (let y = 1; y <= years; y++) {
+        if (y === 1) {
+          values.push(price * 0.80);
+        } else {
+          values.push(values[y - 1] * 0.85);
+        }
+      }
+      return values;
+    }
+
+    function calcLoanBalance(principal, annualRate, totalMonths, years) {
+      const monthly = calcMonthlyPayment(principal, annualRate, totalMonths);
+      const r = annualRate / 100 / 12;
+      const balances = [principal];
+      let balance = principal;
+      for (let y = 1; y <= years; y++) {
+        for (let m = 0; m < 12; m++) {
+          const monthIndex = (y - 1) * 12 + m;
+          if (monthIndex >= totalMonths) {
+            balance = 0;
+            break;
+          }
+          const interest = annualRate === 0 ? 0 : balance * r;
+          balance = balance + interest - monthly;
+          if (balance < 0) balance = 0;
+        }
+        balances.push(balance);
+      }
+      return balances;
+    }
+
+    function calcInvestmentGrowth(monthlyContribution, annualReturn, months) {
+      const r = annualReturn / 100 / 12;
+      const data = { balances: [0], contributions: [0] };
+      let balance = 0;
+      let totalContributed = 0;
+      for (let m = 1; m <= months; m++) {
+        balance = balance * (1 + r) + monthlyContribution;
+        totalContributed += monthlyContribution;
+        if (m % 12 === 0) {
+          data.balances.push(balance);
+          data.contributions.push(totalContributed);
+        }
+      }
+      if (months % 12 !== 0) {
+        data.balances.push(balance);
+        data.contributions.push(totalContributed);
+      }
+      return data;
+    }
+
+    function calcLifetime(expensivePrice, expensiveDown, altPrice, altDown, annualRate, loanMonths, currentAge, retireAge, annualReturn) {
+      expensiveDown = Math.min(expensiveDown, expensivePrice);
+      altDown = Math.min(altDown, altPrice);
+
+      const years = retireAge - currentAge;
+      const loanYears = loanMonths / 12;
+      const numCars = Math.floor(years / loanYears);
+
+      const expPrincipal = Math.max(0, expensivePrice - expensiveDown);
+      const altPrincipal = Math.max(0, altPrice - altDown);
+
+      const expMonthly = calcMonthlyPayment(expPrincipal, annualRate, loanMonths);
+      const altMonthly = calcMonthlyPayment(altPrincipal, annualRate, loanMonths);
+      const expTotalPerCar = expensiveDown + expMonthly * loanMonths;
+      const altTotalPerCar = altDown + altMonthly * loanMonths;
+
+      const expLifetimeSpent = expTotalPerCar * numCars;
+      const altLifetimeSpent = altTotalPerCar * numCars;
+
+      const expDepAtEnd = calcDepreciation(expensivePrice, Math.ceil(loanYears));
+      const expDepLoss = expensivePrice - expDepAtEnd[expDepAtEnd.length - 1];
+      const totalDepreciationLoss = expDepLoss * numCars;
+
+      const monthlyDiff = expMonthly - altMonthly;
+      const totalInvestmentMonths = years * 12;
+      const investmentData = calcInvestmentGrowth(monthlyDiff, annualReturn, totalInvestmentMonths);
+
+      return {
+        numCars,
+        expLifetimeSpent,
+        altLifetimeSpent,
+        totalDepreciationLoss,
+        monthlyDiff,
+        portfolioValue: investmentData.balances[investmentData.balances.length - 1],
+        totalContributed: investmentData.contributions[investmentData.contributions.length - 1],
+        investmentData
+      };
+    }
   </script>
 </body>
 </html>
